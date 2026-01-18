@@ -1,70 +1,679 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Step Up SIP Calculator</title>
-  <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:24px}
-    header h1{margin:0 0 16px}
-    form{display:grid;gap:8px;max-width:420px}
-    label{display:flex;justify-content:space-between;gap:12px}
-    input[type=number]{width:150px}
-    #result{margin-top:16px;font-weight:600}
-    button{padding:8px 12px}
-  </style>
-</head>
-<body>
-  <header>
-    <h1>Step Up SIP Calculator</h1>
-  </header>
-  <main>
-    <p>This is a starter page for a Step Up SIP (Systematic Investment Plan) calculator. You can replace or extend the logic below to suit your needs.</p>
-
-    <form id="calculator" onsubmit="return false;">
-      <label>Monthly SIP
-        <input type="number" id="sip" value="1000" min="0">
-      </label>
-
-      <label>Annual Increment (%)]
-        <input type="number" id="increment" value="5" min="0" step="0.1">
-      </label>
-
-      <label>Years
-        <input type="number" id="years" value="10" min="1">
-      </label>
-
-      <label>Expected Annual Return (%)
-        <input type="number" id="rate" value="12" min="0" step="0.1">
-      </label>
-
-      <button type="button" id="calculate">Calculate</button>
-    </form>
-
-    <div id="result" aria-live="polite"></div>
-
-    <script>
-      // Basic step-up SIP calculation (monthly compounding)
-      document.getElementById('calculate').addEventListener('click', function(){
-        const sip = parseFloat(document.getElementById('sip').value) || 0;
-        const inc = parseFloat(document.getElementById('increment').value) / 100 || 0;
-        const years = parseInt(document.getElementById('years').value) || 0;
-        const rate = parseFloat(document.getElementById('rate').value) / 100 || 0;
-
-        let total = 0;
-        const monthlyRate = Math.pow(1 + rate, 1/12) - 1;
-        let currentMonthly = sip;
-
-        for (let y = 0; y < years; y++) {
-          for (let m = 0; m < 12; m++) {
-            total = total * (1 + monthlyRate) + currentMonthly;
-          }
-          currentMonthly = currentMonthly * (1 + inc);
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step-Up SIP Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        document.getElementById('result').innerText = 'Estimated corpus: ₹' + total.toFixed(2);
-      });
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .step-up-period {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 2px solid #e0e0e0;
+            position: relative;
+        }
+
+        .period-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .period-title {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .remove-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #e84118;
+        }
+
+        .period-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .add-period-btn, .calculate-btn, .reset-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .add-period-btn {
+            background: #48dbfb;
+            color: white;
+        }
+
+        .add-period-btn:hover {
+            background: #0abde3;
+        }
+
+        .calculate-btn {
+            background: #1dd1a1;
+            color: white;
+            font-size: 1.1em;
+            padding: 15px;
+        }
+
+        .calculate-btn:hover {
+            background: #10ac84;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16,172,132,0.3);
+        }
+
+        .reset-btn {
+            background: #ee5a6f;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background: #c23616;
+        }
+
+        .templates {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .template-btn {
+            padding: 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .template-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .results {
+            grid-column: 1 / -1;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            transition: transform 0.3s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .summary-card .label {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .summary-card.invested .value {
+            color: #667eea;
+        }
+
+        .summary-card.maturity .value {
+            color: #1dd1a1;
+        }
+
+        .summary-card.gains .value {
+            color: #ff6b6b;
+        }
+
+        .summary-card.return .value {
+            color: #f368e0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .error {
+            background: #ff4757;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .period-indicator {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .templates {
+                grid-template-columns: 1fr;
+            }
+
+            .period-inputs {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Step-Up SIP Calculator</h1>
+            <p>Calculate your mutual fund returns with flexible step-up strategies</p>
+        </div>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="section">
+                <h2 class="section-title">Basic Details</h2>
+                
+                <div class="input-group">
+                    <label>Initial Monthly SIP Amount (₹)</label>
+                    <input type="number" id="initialSIP" value="10000" min="500" max="1000000">
+                </div>
+
+                <div class="input-group">
+                    <label>Investment Tenure (Years)</label>
+                    <input type="number" id="tenure" value="20" min="1" max="40">
+                </div>
+
+                <div class="input-group">
+                    <label>Expected Annual Return (%)</label>
+                    <input type="number" id="returnRate" value="12" min="1" max="30" step="0.1">
+                </div>
+            </div>
+
+            <!-- Step-Up Configuration -->
+            <div class="section">
+                <h2 class="section-title">Step-Up Configuration</h2>
+                
+                <div class="templates">
+                    <button class="template-btn" onclick="loadTemplate('conservative')">Conservative</button>
+                    <button class="template-btn" onclick="loadTemplate('moderate')">Moderate</button>
+                    <button class="template-btn" onclick="loadTemplate('aggressive')">Aggressive</button>
+                </div>
+
+                <div class="error" id="errorMsg"></div>
+
+                <div id="stepUpPeriods"></div>
+
+                <button class="add-period-btn" onclick="addPeriod()">+ Add Step-Up Period</button>
+                <button class="calculate-btn" onclick="calculate()">Calculate Returns</button>
+                <button class="reset-btn" onclick="resetAll()">Reset All</button>
+            </div>
+
+            <!-- Results Section -->
+            <div class="results section" id="results">
+                <h2 class="section-title">Investment Summary</h2>
+                
+                <div class="summary-cards">
+                    <div class="summary-card invested">
+                        <div class="label">Total Invested</div>
+                        <div class="value" id="totalInvested">₹0</div>
+                    </div>
+                    <div class="summary-card maturity">
+                        <div class="label">Maturity Value</div>
+                        <div class="value" id="maturityValue">₹0</div>
+                    </div>
+                    <div class="summary-card gains">
+                        <div class="label">Total Gains</div>
+                        <div class="value" id="totalGains">₹0</div>
+                    </div>
+                    <div class="summary-card return">
+                        <div class="label">Returns (%)</div>
+                        <div class="value" id="returnPercent">0%</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 15px;">Year-wise Breakdown</h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Step-Up %</th>
+                                <th>Monthly SIP</th>
+                                <th>Annual Investment</th>
+                                <th>Future Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="breakdownTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let periods = [];
+        let periodCounter = 0;
+
+        // Initialize with default aggressive template
+        function init() {
+            loadTemplate('aggressive');
+        }
+
+        function addPeriod(fromYear = '', toYear = '', stepUp = '') {
+            periodCounter++;
+            const period = {
+                id: periodCounter,
+                fromYear: fromYear,
+                toYear: toYear,
+                stepUpPercentage: stepUp
+            };
+            periods.push(period);
+            renderPeriods();
+        }
+
+        function removePeriod(id) {
+            periods = periods.filter(p => p.id !== id);
+            renderPeriods();
+        }
+
+        function renderPeriods() {
+            const container = document.getElementById('stepUpPeriods');
+            container.innerHTML = '';
+
+            periods.forEach(period => {
+                const div = document.createElement('div');
+                div.className = 'step-up-period';
+                div.innerHTML = `
+                    <div class="period-header">
+                        <span class="period-title">Period ${period.id}</span>
+                        <button class="remove-btn" onclick="removePeriod(${period.id})">Remove</button>
+                    </div>
+                    <div class="period-inputs">
+                        <div class="input-group">
+                            <label>From Year</label>
+                            <input type="number" value="${period.fromYear}" min="1" 
+                                onchange="updatePeriod(${period.id}, 'fromYear', this.value)">
+                        </div>
+                        <div class="input-group">
+                            <label>To Year</label>
+                            <input type="number" value="${period.toYear}" min="1" 
+                                onchange="updatePeriod(${period.id}, 'toYear', this.value)">
+                        </div>
+                        <div class="input-group">
+                            <label>Step-Up %</label>
+                            <input type="number" value="${period.stepUpPercentage}" step="0.1" 
+                                onchange="updatePeriod(${period.id}, 'stepUpPercentage', this.value)">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updatePeriod(id, field, value) {
+            const period = periods.find(p => p.id === id);
+            if (period) {
+                period[field] = parseFloat(value) || '';
+            }
+        }
+
+        function loadTemplate(type) {
+            periods = [];
+            periodCounter = 0;
+
+            switch(type) {
+                case 'conservative':
+                    addPeriod(1, 10, 5);
+                    addPeriod(11, 15, 3);
+                    addPeriod(16, 20, 2);
+                    addPeriod(21, 40, 1);
+                    break;
+                case 'moderate':
+                    addPeriod(1, 10, 10);
+                    addPeriod(11, 15, 7);
+                    addPeriod(16, 20, 5);
+                    addPeriod(21, 40, 3);
+                    break;
+                case 'aggressive':
+                    addPeriod(1, 10, 20);
+                    addPeriod(11, 15, 10);
+                    addPeriod(16, 20, 5);
+                    addPeriod(21, 40, 2.5);
+                    break;
+            }
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = msg;
+            errorDiv.classList.add('show');
+            setTimeout(() => errorDiv.classList.remove('show'), 5000);
+        }
+
+        function validateInputs() {
+            const initialSIP = parseFloat(document.getElementById('initialSIP').value);
+            const tenure = parseInt(document.getElementById('tenure').value);
+            const returnRate = parseFloat(document.getElementById('returnRate').value);
+
+            if (!initialSIP || initialSIP < 500 || initialSIP > 1000000) {
+                showError('Initial SIP must be between ₹500 and ₹10,00,000');
+                return false;
+            }
+
+            if (!tenure || tenure < 1 || tenure > 40) {
+                showError('Tenure must be between 1 and 40 years');
+                return false;
+            }
+
+            if (!returnRate || returnRate < 1 || returnRate > 30) {
+                showError('Return rate must be between 1% and 30%');
+                return false;
+            }
+
+            if (periods.length === 0) {
+                showError('Please add at least one step-up period');
+                return false;
+            }
+
+            // Validate periods
+            for (let period of periods) {
+                if (!period.fromYear || !period.toYear || period.stepUpPercentage === '') {
+                    showError('Please fill all period details');
+                    return false;
+                }
+
+                if (period.fromYear >= period.toYear) {
+                    showError('From Year must be less than To Year');
+                    return false;
+                }
+
+                if (period.toYear > tenure) {
+                    showError(`Period ${period.id}: To Year cannot exceed tenure`);
+                    return false;
+                }
+            }
+
+            // Check for overlaps
+            for (let i = 0; i < periods.length; i++) {
+                for (let j = i + 1; j < periods.length; j++) {
+                    const p1 = periods[i];
+                    const p2 = periods[j];
+                    if (!(p1.toYear < p2.fromYear || p2.toYear < p1.fromYear)) {
+                        showError(`Periods ${p1.id} and ${p2.id} overlap`);
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        function getStepUpRate(year) {
+            for (let period of periods) {
+                if (year >= period.fromYear && year <= period.toYear) {
+                    return period.stepUpPercentage / 100;
+                }
+            }
+            return 0;
+        }
+
+        function formatCurrency(num) {
+            return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+        }
+
+        function calculate() {
+            if (!validateInputs()) return;
+
+            const initialSIP = parseFloat(document.getElementById('initialSIP').value);
+            const years = parseInt(document.getElementById('tenure').value);
+            const annualReturn = parseFloat(document.getElementById('returnRate').value);
+
+            const monthlyRate = annualReturn / 12 / 100;
+            let currentSIP = initialSIP;
+            let totalInvested = 0;
+            let totalValue = 0;
+            const yearlyData = [];
+
+            for (let year = 1; year <= years; year++) {
+                const annualInvestment = currentSIP * 12;
+                totalInvested += annualInvestment;
+
+                const remainingMonths = (years - year + 1) * 12;
+                const fvFactor = (Math.pow(1 + monthlyRate, remainingMonths) - 1) / monthlyRate;
+                const yearFV = currentSIP * fvFactor * (1 + monthlyRate);
+                totalValue += yearFV;
+
+                const currentStepUpRate = getStepUpRate(year);
+
+                yearlyData.push({
+                    year: year,
+                    monthlySIP: currentSIP,
+                    annualInvestment: annualInvestment,
+                    futureValue: yearFV,
+                    stepUpRate: currentStepUpRate * 100
+                });
+
+                if (year < years) {
+                    const nextYearStepUpRate = getStepUpRate(year + 1);
+                    currentSIP = currentSIP * (1 + nextYearStepUpRate);
+                }
+            }
+
+            displayResults(totalInvested, totalValue, yearlyData);
+        }
+
+        function displayResults(totalInvested, maturityValue, yearlyData) {
+            const totalGains = maturityValue - totalInvested;
+            const returnPercent = (totalGains / totalInvested) * 100;
+
+            document.getElementById('totalInvested').textContent = formatCurrency(totalInvested);
+            document.getElementById('maturityValue').textContent = formatCurrency(maturityValue);
+            document.getElementById('totalGains').textContent = formatCurrency(totalGains);
+            document.getElementById('returnPercent').textContent = returnPercent.toFixed(2) + '%';
+
+            const tbody = document.getElementById('breakdownTable');
+            tbody.innerHTML = '';
+
+            yearlyData.forEach(data => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${data.year}</td>
+                    <td><span class="period-indicator">${data.stepUpRate.toFixed(1)}%</span></td>
+                    <td>${formatCurrency(data.monthlySIP)}</td>
+                    <td>${formatCurrency(data.annualInvestment)}</td>
+                    <td>${formatCurrency(data.futureValue)}</td>
+                `;
+            });
+
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function resetAll() {
+            document.getElementById('initialSIP').value = '10000';
+            document.getElementById('tenure').value = '20';
+            document.getElementById('returnRate').value = '12';
+            periods = [];
+            periodCounter = 0;
+            loadTemplate('aggressive');
+            document.getElementById('results').classList.remove('show');
+        }
+
+        // Initialize on load
+        init();
     </script>
-  </main>
 </body>
 </html>
