@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Step Up SIP Calculator</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:24px}
+    header h1{margin:0 0 16px}
+    form{display:grid;gap:8px;max-width:420px}
+    label{display:flex;justify-content:space-between;gap:12px}
+    input[type=number]{width:150px}
+    #result{margin-top:16px;font-weight:600}
+    button{padding:8px 12px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Step Up SIP Calculator</h1>
+  </header>
+  <main>
+    <p>This is a starter page for a Step Up SIP (Systematic Investment Plan) calculator. You can replace or extend the logic below to suit your needs.</p>
+
+    <form id="calculator" onsubmit="return false;">
+      <label>Monthly SIP
+        <input type="number" id="sip" value="1000" min="0">
+      </label>
+
+      <label>Annual Increment (%)]
+        <input type="number" id="increment" value="5" min="0" step="0.1">
+      </label>
+
+      <label>Years
+        <input type="number" id="years" value="10" min="1">
+      </label>
+
+      <label>Expected Annual Return (%)
+        <input type="number" id="rate" value="12" min="0" step="0.1">
+      </label>
+
+      <button type="button" id="calculate">Calculate</button>
+    </form>
+
+    <div id="result" aria-live="polite"></div>
+
+    <script>
+      // Basic step-up SIP calculation (monthly compounding)
+      document.getElementById('calculate').addEventListener('click', function(){
+        const sip = parseFloat(document.getElementById('sip').value) || 0;
+        const inc = parseFloat(document.getElementById('increment').value) / 100 || 0;
+        const years = parseInt(document.getElementById('years').value) || 0;
+        const rate = parseFloat(document.getElementById('rate').value) / 100 || 0;
+
+        let total = 0;
+        const monthlyRate = Math.pow(1 + rate, 1/12) - 1;
+        let currentMonthly = sip;
+
+        for (let y = 0; y < years; y++) {
+          for (let m = 0; m < 12; m++) {
+            total = total * (1 + monthlyRate) + currentMonthly;
+          }
+          currentMonthly = currentMonthly * (1 + inc);
+        }
+
+        document.getElementById('result').innerText = 'Estimated corpus: ₹' + total.toFixed(2);
+      });
+    </script>
+  </main>
+</body>
+</html>
